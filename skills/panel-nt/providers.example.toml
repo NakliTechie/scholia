@@ -20,6 +20,7 @@ model = "<model-id>"
 # at a time, while other groups run alongside.
 [[provider]]
 name  = "gateway-model-a"
+tier  = "free"       # kept for variety and cost; read for outliers, not counted for consensus
 cmd   = ["gateway-cli", "run", "-m", "<provider>/<model-a>", "{prompt}"]
 group = "gateway"
 timeout = 150

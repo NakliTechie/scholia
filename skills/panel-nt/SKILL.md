@@ -31,6 +31,8 @@ Use five to eight answers from different model families, so errors are less corr
 - **subagents** of the strongest models available to you, launched in parallel, each told to read the prompt file and not to read the others' answers;
 - **your own answer**, written *before* you read any other, so you do not anchor on theirs.
 
+Mark providers kept only for variety or cost as `tier = "free"`: they are run for the chance that a quirk of their training gives a new angle, and their answers are read for outliers, not counted toward consensus (see `references/synthesis.md`, rule 1a). `run --tier core` skips them.
+
 Providers live in a TOML file (`providers.example.toml`); model ids belong there, not in this skill, because model lists change.
 
 ## Step 4 — Run it

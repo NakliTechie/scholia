@@ -23,6 +23,12 @@ Config (TOML), one [[provider]] table each:
     cmd   = ["some-cli", "run", "--model", "{model}", "{prompt}"]
     model = "model-x"
     group = "cli-a"        # same group = one at a time; default: its own group
+    tier  = "core"         # "core" (default) or "free": see below
+
+Tiers: label a provider tier = "free" when it is kept for variety and cost, not for reliability
+(free or cheap models). `run --tier core` runs only the core providers, `--tier free` only the free
+ones, and the default runs all. Each status records the provider's tier, so the synthesis can count
+core answers for consensus and treat free-tier answers only as outlier sources.
 
 In `cmd`, {prompt} is the prompt text, {prompt_file} its path, {model} the model.
 A provider counts as answered ("ok") only when it exits 0 and its text, with terminal escape
@@ -106,7 +112,7 @@ def load(path: Path) -> tuple[dict, list[dict]]:
     for i, p in enumerate(data.get("provider", [])):
         if "name" not in p or "cmd" not in p:
             sys.exit(f"panel: provider #{i + 1} needs name and cmd")
-        provs.append({"model": "", "group": p["name"], "timeout": d["timeout"], **p})
+        provs.append({"model": "", "group": p["name"], "timeout": d["timeout"], "tier": "core", **p})
     if not provs:
         sys.exit("panel: no [[provider]] tables in config")
     return d, provs
@@ -178,6 +184,10 @@ def sweep(provs: list[dict], work) -> None:
 
 def cmd_run(a) -> int:
     d, provs = load(find_config(a.config))
+    if a.tier != "all":
+        provs = [p for p in provs if p["tier"] == a.tier]
+        if not provs:
+            sys.exit(f"panel: no provider has tier {a.tier}")
     if a.only:
         want = set(a.only.split(","))
         provs = [p for p in provs if p["name"] in want]
@@ -197,7 +207,7 @@ def cmd_run(a) -> int:
             r = run_one(p, PROBE_PROMPT, str(prompt_file), d["probe_timeout"], d, probe=True)
             if "pong" not in r["out"].lower():
                 with lock:
-                    dropped[p["name"]] = {"state": "probe-failed:" + r["state"], "seconds": r["seconds"],
+                    dropped[p["name"]] = {"tier": p["tier"], "state": "probe-failed:" + r["state"], "seconds": r["seconds"],
                                           "attempts": 0, "bytes": 0}
         sweep(provs, probe)
         status.update(dropped)
@@ -209,7 +219,7 @@ def cmd_run(a) -> int:
             suffix = ".out" if r["state"] == "ok" else ".rejected.out"
             (out_dir / f"{p['name']}{suffix}").write_text(r["out"])
         with lock:
-            status[p["name"]] = {"state": r["state"], "seconds": r["seconds"], "attempts": attempt,
+            status[p["name"]] = {"tier": p["tier"], "state": r["state"], "seconds": r["seconds"], "attempts": attempt,
                                  "bytes": len(r["out"].encode()), "stderr_tail": r["err"].strip()[-200:]}
 
     sweep(live, work)
@@ -233,7 +243,7 @@ def cmd_run(a) -> int:
 def cmd_list(a) -> int:
     d, provs = load(find_config(a.config))
     for p in provs:
-        print(f"{p['name']}  group={p['group']}  timeout={p['timeout']}  model={p['model'] or '-'}")
+        print(f"{p['name']}  tier={p['tier']}  group={p['group']}  timeout={p['timeout']}  model={p['model'] or '-'}")
     return 0
 
 
@@ -245,6 +255,8 @@ def main() -> int:
     r.add_argument("--out", required=True)
     r.add_argument("--config")
     r.add_argument("--only", help="comma-separated provider names")
+    r.add_argument("--tier", choices=["core", "free", "all"], default="all",
+                   help="run only core providers, only free-tier providers, or all (default)")
     r.add_argument("--probe", action="store_true", help="drop providers that fail a trivial first call")
     r.set_defaults(fn=cmd_run)
     l = sub.add_parser("list")

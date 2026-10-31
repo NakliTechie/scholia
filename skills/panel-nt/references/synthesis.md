@@ -2,6 +2,10 @@
 
 1. **Cluster.** Two ideas are the same when they would be built the same way and decided by the same
    metric, whatever they are called. Merge them and keep the best-specified version.
+1a. **Count tiers separately.** Answers from providers marked `tier = "free"` (kept for variety and
+   cost, not reliability) do not add to a cluster's count. Cluster them like any others, then list a
+   free-tier idea that no core answer proposed as an outlier, with its tier noted, and judge it by the
+   outlier pass. A free-tier answer that repeats a core idea is not extra support.
 2. **Rank by independent support.** Count answers per cluster, and list who. A cluster proposed by
    all of them is a consensus, which is weak evidence of value but strong evidence of obviousness.
    A cluster proposed by one model, with a checkable first test, can still belong in the top N:
