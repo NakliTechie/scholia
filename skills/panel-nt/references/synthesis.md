@@ -16,6 +16,16 @@
 4. **Verify one hook per top idea.** Pick the concrete claim the idea rests on (a table, a version, a
    number, whether a method exists) and check it against its source. Record "checked: found X".
    Answers often cite the wrong table or page, or a model that does not exist yet.
+   **Check with a web search, by a judge that has one.** A hook that rests on something outside the
+   answers (a rival product or feature, a policy or rule, a price, a version, a statistic, a date) is
+   verified by a search of the primary source, not by reading or memory, and the record keeps the page
+   address. The checker is the final judge: a model or subagent with web access that did not propose the
+   idea, told to confirm, correct or refute the one claim and to say what it could not find. Do this for
+   every top idea and every promoted outlier. The first Connected Apps panel (2026-10-31) ranked a
+   "Gemini gets answer keys wrong" idea in its top three until one search showed Google already ships
+   free exam mock tests in Gemini; models without web access could not catch it, and the one answer
+   that searched (Codex astra) named the missing rules and policy pages that settled an open question.
+
 5. **Say the awkward thing.** If most answers say the premise is weak (for example, two things only
    share a word), put that at the top, before the list.
 6. **Separate shortlist from raw.** `top<N>.md` names the sources and their settings; raw answers stay
