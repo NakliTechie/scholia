@@ -6,6 +6,8 @@
 timeout = 240        # seconds per provider
 probe_timeout = 60
 retry = 1            # one serial retry for providers that errored
+min_chars = 200      # a shorter answer is reported as unusable, not ok
+# reject_patterns = ["some phrase your CLI prints when it fails"]
 
 # A coding-agent CLI with a non-interactive mode. One provider per model.
 [[provider]]

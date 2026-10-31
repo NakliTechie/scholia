@@ -15,6 +15,8 @@ Config (TOML), one [[provider]] table each:
     timeout = 240          # seconds per provider
     probe_timeout = 60
     retry = 1              # one serial retry for providers that errored
+    min_chars = 200        # an answer shorter than this is "unusable", not "ok"
+    reject_patterns = []   # extra phrases (case-insensitive) that mark an answer unusable
 
     [[provider]]
     name  = "cli-a-model-x"
@@ -23,6 +25,11 @@ Config (TOML), one [[provider]] table each:
     group = "cli-a"        # same group = one at a time; default: its own group
 
 In `cmd`, {prompt} is the prompt text, {prompt_file} its path, {model} the model.
+A provider counts as answered ("ok") only when it exits 0 and its text, with terminal escape
+codes removed, is at least min_chars long and contains none of the built-in failure phrases
+(a tool needing approval in a non-interactive run, a model that is gone, a rate limit, an
+aborted run) or your reject_patterns. Otherwise its state is "unusable:<reason>" and its text is
+kept as <name>.rejected.out, so a failed answer never sits beside the real ones.
 Exit status: 0 if at least one provider answered, 1 if none did, 2 on usage errors.
 """
 from __future__ import annotations
@@ -30,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -39,6 +47,33 @@ import tomllib
 from pathlib import Path
 
 PROBE_PROMPT = "Reply with exactly: PONG"
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+# Generic phrases that show a CLI printed a failure instead of an answer.
+FAILURE_PHRASES = (
+    "requires an interactive session",
+    "tool approval",
+    "is no longer available",
+    "no provider serves this model",
+    "rate limit exceeded",
+    "daily limit reached",
+    "[abort]",
+    "invalid api key",
+    "unauthorized",
+    "model not found",
+)
+
+
+def unusable_reason(text: str, d: dict) -> str | None:
+    """Return why a successful exit still gave no usable answer, or None if it did."""
+    clean = ANSI.sub("", text).strip()
+    if len(clean) < int(d["min_chars"]):
+        return f"short ({len(clean)} chars)"
+    low = clean.lower()
+    for ph in (*FAILURE_PHRASES, *[str(x).lower() for x in d.get("reject_patterns", [])]):
+        if ph in low:
+            return f"failure text: {ph}"
+    return None
 
 
 def find_config(arg: str | None) -> Path:
@@ -57,7 +92,8 @@ def find_config(arg: str | None) -> Path:
 
 def load(path: Path) -> tuple[dict, list[dict]]:
     data = tomllib.loads(path.read_text())
-    d = {"timeout": 240, "probe_timeout": 60, "retry": 1, **data.get("defaults", {})}
+    d = {"timeout": 240, "probe_timeout": 60, "retry": 1, "min_chars": 200, "reject_patterns": [],
+         **data.get("defaults", {})}
     provs = []
     for i, p in enumerate(data.get("provider", [])):
         if "name" not in p or "cmd" not in p:
@@ -77,7 +113,8 @@ def argv_for(p: dict, prompt: str, prompt_file: str) -> list[str]:
     return out
 
 
-def run_one(p: dict, prompt: str, prompt_file: str, timeout: float) -> dict:
+def run_one(p: dict, prompt: str, prompt_file: str, timeout: float, d: dict | None = None,
+            probe: bool = False) -> dict:
     t0 = time.time()
     try:
         proc = subprocess.Popen(argv_for(p, prompt, prompt_file), stdin=subprocess.DEVNULL,
@@ -89,6 +126,10 @@ def run_one(p: dict, prompt: str, prompt_file: str, timeout: float) -> dict:
         out, err = proc.communicate(timeout=timeout)
         state = "ok" if proc.returncode == 0 and out.strip() else (
             "empty" if proc.returncode == 0 else "error")
+        if state == "ok" and d is not None and not probe:
+            why = unusable_reason(out, d)
+            if why:
+                state = "unusable:" + why
         return {"state": state, "seconds": round(time.time() - t0, 1), "rc": proc.returncode,
                 "out": out, "err": err[-400:]}
     except subprocess.TimeoutExpired:
@@ -145,7 +186,7 @@ def cmd_run(a) -> int:
     if a.probe:
         dropped = {}
         def probe(p):
-            r = run_one(p, PROBE_PROMPT, str(prompt_file), d["probe_timeout"])
+            r = run_one(p, PROBE_PROMPT, str(prompt_file), d["probe_timeout"], d, probe=True)
             if "pong" not in r["out"].lower():
                 with lock:
                     dropped[p["name"]] = {"state": "probe-failed:" + r["state"], "seconds": r["seconds"],
@@ -155,9 +196,10 @@ def cmd_run(a) -> int:
         live = [p for p in provs if p["name"] not in dropped]
 
     def work(p, attempt=1):
-        r = run_one(p, prompt, str(prompt_file), p["timeout"])
+        r = run_one(p, prompt, str(prompt_file), p["timeout"], d)
         if r["out"].strip():
-            (out_dir / f"{p['name']}.out").write_text(r["out"])
+            suffix = ".out" if r["state"] == "ok" else ".rejected.out"
+            (out_dir / f"{p['name']}{suffix}").write_text(r["out"])
         with lock:
             status[p["name"]] = {"state": r["state"], "seconds": r["seconds"], "attempts": attempt,
                                  "bytes": len(r["out"].encode()), "stderr_tail": r["err"].strip()[-200:]}
