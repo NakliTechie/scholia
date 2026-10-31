@@ -26,9 +26,10 @@ Config (TOML), one [[provider]] table each:
 
 In `cmd`, {prompt} is the prompt text, {prompt_file} its path, {model} the model.
 A provider counts as answered ("ok") only when it exits 0 and its text, with terminal escape
-codes removed, is at least min_chars long and contains none of the built-in failure phrases
-(a tool needing approval in a non-interactive run, a model that is gone, a rate limit, an
-aborted run) or your reject_patterns. Otherwise its state is "unusable:<reason>" and its text is
+codes removed, is at least min_chars long and contains none of the built-in error strings
+(a tool needing approval in a non-interactive run, a model that is gone, a usage limit, an
+aborted run) or your reject_patterns. A few ordinary words ("rate limit", "unauthorized") count
+only in a text under 600 characters, so an answer about security is not rejected. Otherwise its state is "unusable:<reason>" and its text is
 kept as <name>.rejected.out, so a failed answer never sits beside the real ones.
 Exit status: 0 if at least one provider answered, 1 if none did, 2 on usage errors.
 """
@@ -49,19 +50,22 @@ from pathlib import Path
 PROBE_PROMPT = "Reply with exactly: PONG"
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-# Generic phrases that show a CLI printed a failure instead of an answer.
+# Specific error strings that a real answer never contains: any text holding one is unusable.
 FAILURE_PHRASES = (
     "requires an interactive session",
-    "tool approval",
-    "is no longer available",
+    "interactive mode requires a tty",
     "no provider serves this model",
-    "rate limit exceeded",
+    "is no longer available on",
+    "free usage limit reached",
     "daily limit reached",
+    "request failed with status",
     "[abort]",
-    "invalid api key",
-    "unauthorized",
-    "model not found",
 )
+# Ordinary words that also appear in real answers about security or agents: they count only in
+# a short text, where an error message is the whole output.
+WEAK_PHRASES = ("rate limit", "unauthorized", "invalid api key", "tool approval",
+                "model not found", "authentication failed")
+WEAK_MAX_CHARS = 600
 
 
 def unusable_reason(text: str, d: dict) -> str | None:
@@ -73,6 +77,10 @@ def unusable_reason(text: str, d: dict) -> str | None:
     for ph in (*FAILURE_PHRASES, *[str(x).lower() for x in d.get("reject_patterns", [])]):
         if ph in low:
             return f"failure text: {ph}"
+    if len(clean) < WEAK_MAX_CHARS:
+        for ph in WEAK_PHRASES:
+            if ph in low:
+                return f"failure text: {ph}"
     return None
 
 
