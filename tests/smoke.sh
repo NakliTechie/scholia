@@ -246,7 +246,10 @@ timeout = 2
 retry = 1
 [[provider]]
 name = "fine"
-cmd = ["sh", "-c", "echo PONG an answer"]
+cmd = ["sh", "-c", "echo PONG an answer; yes padding | head -40"]
+[[provider]]
+name = "terse"
+cmd = ["sh", "-c", "echo PONG"]
 [[provider]]
 name = "slow"
 cmd = ["sh", "-c", "sleep 8; echo late"]
@@ -267,6 +270,7 @@ cmd = ["sh", "-c", "echo s2 >> $pn/trace; sleep 1; echo s2 >> $pn/trace; echo ok
 TOML
 python3 "$P" run --prompt "$pn/prompt.md" --out "$pn/out" --config "$pn/panel.toml" > "$pn/table.txt" 2>&1 || true
 check "panel: answered provider is ok"            "ok"              grep "^fine" "$pn/table.txt"
+check "panel: short answer is unusable"           "unusable:short"  grep "^terse" "$pn/table.txt"
 check "panel: stalled provider times out"          "timeout"         grep "^slow" "$pn/table.txt"
 check "panel: failing provider reports error"      "error"           grep "^broken" "$pn/table.txt"
 check "panel: error is retried once and then ok"   "attempts 2"      grep "^flaky" "$pn/table.txt"
