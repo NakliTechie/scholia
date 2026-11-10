@@ -39,6 +39,20 @@ Then the body, in order — **record what the source said, not your opinion of i
 - `## Open questions`.
 - Raw link(s) at the bottom.
 
+**Write the note and every glossary entry in full plain sentences**, because notes and glossary entries may be published and read by strangers. Each sentence has a subject and a verb and states a fact, with its name and number where the source gives them. Name each thing in full the first time. A bullet may be a short phrase only when it carries a fact: "Accuracy: 71.2% on GSM8K" is fine, "One file. No server." is not. Avoid these sentence shapes, which use plain words and still read as machine-written:
+- a denial of a view nobody stated, followed by a reveal ("It is not a wrong answer. It is a non-answer.");
+- a claim that something matters, with no statement of what it shows;
+- a statistic, document or idea as the actor ("The median hides it.");
+- a name held back for suspense ("Five rows agree. The sixth does not.");
+- a heading written as a teaser or an argument instead of naming its contents;
+- a closing line written to be quoted;
+- a view nobody stated, set up to be knocked down;
+- verbless fragments for rhythm;
+- a metaphor in place of the mechanism;
+- a coined label first, explained afterwards.
+
+Test each sentence by deleting it: if the reader loses no fact, cut it. Mark the source author's opinions as theirs ("the authors argue").
+
 For a **chat session**, the body keeps the **Human/Assistant turn structure** (condensed is fine — the alternation is the content, so don't flatten it into a summary), and adds `## References mentioned` — the URLs the conversation touched, one line each, not deep-indexed (Step 4).
 
 **Every source gets a text snapshot:** save the extracted text to `$VAULT/assets/<slug>.txt` and put `Full text: [<slug>.txt](../assets/<slug>.txt)` under the title, so a dead URL loses nothing. Text only; no HTML or PDF prints of web pages.
