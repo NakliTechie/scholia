@@ -25,6 +25,7 @@ folder with a throwaway in-memory index built on every run.
 """
 
 import argparse
+import datetime
 import difflib
 import hashlib
 import importlib.util
@@ -1640,6 +1641,47 @@ def cmd_backlinks(args):
     return 0
 
 
+GAP_LINE = re.compile(r"^- \[ \] (\d{4}-\d{2}-\d{2}) \u00b7 (.+?)(?: \u2014 (.*?))?(?: \u00d7(\d+))?$")
+
+
+def _gap_key(text):
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def cmd_gap(args):
+    """Log a question the vault could not answer, or list the open ones."""
+    path = VAULT / "gaps.md"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    if args.list or not args.question:
+        open_ = [m for m in map(GAP_LINE.match, lines) if m]
+        for m in open_:
+            n = f" \u00d7{m.group(4)}" if m.group(4) else ""
+            why = f" \u2014 {m.group(3)}" if m.group(3) else ""
+            print(f"{m.group(1)}  {m.group(2)}{why}{n}")
+        print(f"{len(open_)} open gap(s) in {path}")
+        return 0
+    q = " ".join(args.question.split())
+    key = _gap_key(q)
+    for i, line in enumerate(lines):
+        m = GAP_LINE.match(line)
+        if m and _gap_key(m.group(2)) == key:
+            n = int(m.group(4) or 1) + 1
+            why = f" \u2014 {m.group(3)}" if m.group(3) else ""
+            lines[i] = f"- [ ] {m.group(1)} \u00b7 {m.group(2)}{why} \u00d7{n}"
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            print(f"already open since {m.group(1)}; now asked {n} times")
+            return 0
+    if not lines:
+        lines = ["# Gaps", "",
+                 "Questions the vault could not answer. `scholia gap` adds them; "
+                 "tick `[x]` once a capture closes one.", ""]
+    why = f" \u2014 {' '.join(args.why.split())}" if args.why else ""
+    lines.append(f"- [ ] {datetime.date.today().isoformat()} \u00b7 {q}{why}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"logged in {path}")
+    return 0
+
+
 def cmd_stats(args):
     db = connect()
     print(f"vault: {VAULT}")
@@ -1773,6 +1815,13 @@ def main():
                    help="dangling targets with at least this many inbound "
                         "links are worth creating (default 2)")
     d.set_defaults(func=cmd_doctor)
+
+    g = sub.add_parser("gap", help="log a question the vault could not "
+                       "answer, or list the open ones")
+    g.add_argument("question", nargs="?", default="")
+    g.add_argument("--why", default="", help="what was missing or thin")
+    g.add_argument("--list", action="store_true", help="list open gaps")
+    g.set_defaults(func=cmd_gap)
 
     sub.add_parser("stats", help="vault shape at a glance").set_defaults(
         func=cmd_stats)

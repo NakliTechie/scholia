@@ -20,7 +20,7 @@ Three skills do the work:
 | Skill | What it does |
 |---|---|
 | `/capture-nt <url \| file>` | **Add.** Checks the vault first, writes a source note, saves the text, links it into a topic, commits. |
-| `/ask-nt <question>` | **Query.** Read-only. Answers only from your vault, in at most four search rounds, and cites every note it used. |
+| `/ask-nt <question>` | **Query.** Answers only from your vault, in at most four search rounds, and cites every note it used. A question the vault cannot answer goes to `gaps.md` (`scholia gap`). |
 | `/panel-nt <question>` | **Second opinions.** Puts one question to several different models, keeps their answers apart, ranks what comes back by how many proposed the same thing. |
 
 ## Install
@@ -87,6 +87,7 @@ scholia backlinks <slug>                               # what links here, with t
 scholia tags [tag]                                     # every tag with counts, or one tag's notes
 scholia doctor                                         # offline hygiene worklist
 scholia linkcheck                                      # network: which source urls are dead
+scholia gap "<question>" [--why] | --list              # log a question the vault could not answer; list open ones
 scholia stats                                          # vault shape at a glance
 scholia-eval [--queries FILE] [--impl OLD]             # score retrieval on labelled questions
 ```

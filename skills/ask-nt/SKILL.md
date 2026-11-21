@@ -1,10 +1,10 @@
 ---
-description: "Answer a question from the knowledge vault only, with note citations. Read-only."
+description: "Answer a question from the knowledge vault only, with note citations. Logs unanswered questions to gaps.md."
 argument-hint: "<your question>  [realm: knowledge|personal|work]"
 allowed-tools: ["Bash", "Glob", "Grep", "Read"]
 entry: "knowledge vault present"
-exit: "answer grounded only in the vault, with note citations and a `Rounds: n/4` footer (read-only)"
-writes: "nothing in the vault (scholia refreshes its own gitignored caches)"
+exit: "answer grounded only in the vault, with note citations and a `Rounds: n/4` footer"
+writes: "gaps.md only, one line per unanswered question (scholia also refreshes its own gitignored caches)"
 ---
 
 Query the **knowledge vault** and answer from it. `/ask-nt` is the read-side sibling of `/capture-nt`: capture writes the substrate, ask reads it back. It answers **only** from what's in the vault and **cites** the notes it used — your personal Google, where the index is your own captured notes.
@@ -23,7 +23,7 @@ Each round `r` (1 to 4) is one retrieve → read → reflect cycle. A round may 
 
 1. **Retrieve** with that round's query (round 1: the question itself; round 2+: the follow-up query written at the end of the previous round).
 2. **Read** the new candidates (Step 3) and add what they say to the evidence set. A partial read (a grepped line, a MOC entry) joins the set only for what you read; cite it as `(entry line only)`.
-3. **Reflect.** State all three in your reasoning (never in a file; the read-only contract holds):
+3. **Reflect.** State all three in your reasoning (never in a file; it writes only the gaps line in Step 5):
    - **draft answer:** the answer the evidence set supports right now, one or two sentences;
    - **follow-up query:** the exact search you would run next, and the gap it closes (a missing number, the other side of a comparison, a name you saw but have not opened);
    - **decision:** `Final` or `Continue`.
@@ -50,10 +50,10 @@ Don't answer from grep snippets. **Open the top ~3–8 new notes** each round an
 - **Footer:** one last line, `Rounds: <n>/4 (<Final | budget>)`, e.g. `Rounds: 2/4 (Final)`. It says how hard the vault had to be searched.
 
 ## Step 5 — Be honest about coverage
-- If the vault **doesn't** answer it: say so plainly. Show what _is_ there that's adjacent, and offer to fill the gap — _"want me to `/capture-nt` something on this?"_
+- If the vault **doesn't** answer it: say so plainly. Show what _is_ there that's adjacent, and offer to fill the gap — _"want me to `/capture-nt` something on this?"_ Then log it: `scholia gap "<the question>" --why "<what was missing or thin>"`. A repeat of an open question raises its count instead of adding a line, so `scholia gap --list` shows which gaps keep coming back.
 - If coverage is **thin or stale** (one source, an old `captured` date): flag it, so the answer carries its own confidence.
 - If the question spans **realms**, say which realm the answer came from.
 
-`/ask-nt` is **read-only** — it never writes to the vault's notes. (`scholia` rebuilds `.scholia.db` when a note changed and fills `.scholia.emb.db` as needed; both are gitignored caches, not vault content.) Capturing is a separate, deliberate step (`/capture-nt`).
+`/ask-nt` never writes to the vault's notes; its one write is a line in `gaps.md` (Step 5). (`scholia` rebuilds `.scholia.db` when a note changed and fills `.scholia.emb.db` as needed; both are gitignored caches, not vault content.) Capturing is a separate, deliberate step (`/capture-nt`).
 
 The one rule this command exists to enforce: **answer from the vault, with receipts.** A confident answer with no citation — or one built from outside knowledge dressed up as a captured note — defeats the point. The whole value is that you can trust the answer because you can trace it.

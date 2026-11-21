@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- **`scholia gap` and `gaps.md`.** `/ask-nt` now logs a question the vault could not answer with `scholia gap "<question>" --why "<what was missing>"`, which appends one line to `<vault>/gaps.md`. Asking the same question again raises a `×N` count on the open line instead of adding a second one, and `scholia gap --list` shows what is open. Tick `[x]` by hand when a capture closes a gap. This gives a curator, human or agent, a worklist of what the vault lacks. The `/ask-nt` skill is no longer read-only; its one write is that line. 5 new smoke checks (72 total).
+
 - **`scholia-eval` uses the semantic venv too.** It re-runs under scholia's semantic venv when the running Python lacks fastembed, so the `semantic` and `related+sem` rows are scored (on the demo seed: recall@10 1.000 against 0.833 for `search`). A harness step pins it.
 
 - **The semantic extra lives in its own venv.** Installing `requirements-semantic.txt` into a shared Python upgraded about 20 of its packages and broke other tools' pins. `scholia` now looks for a private venv (`~/.local/share/scholia/venv`, or `$SCHOLIA_VENV`); when the running Python lacks fastembed and that venv exists, `semantic`, `related --semantic` and `orient --semantic` re-run under the venv's interpreter, once. The install hint and the README give the two setup commands. 2 new smoke checks, plus one that runs only when the venv is present (66 total on a machine with the venv and model).

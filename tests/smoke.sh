@@ -289,5 +289,14 @@ python3 "$P" run --prompt "$pn/prompt.md" --out "$pn/out2" --config "$pn/probe.t
 check "panel: --probe drops a provider that does not answer" "probe-failed" grep "^mute" "$pn/table2.txt"
 check "panel: missing config -> message"           "no config found"  env -u PANEL_CONFIG HOME="$pn/nohome" python3 "$P" list --config "$pn/none.toml"
 
+# gap log: question the vault could not answer
+gv=$(mktemp -d); mkdir -p "$gv/sources" "$gv/notes"
+check "gap: logs a question"         "logged in"            "$S" --vault "$gv" gap "How does X handle Y?" --why "no note covers Y"
+check "gap: file holds the line"     "How does X handle Y? — no note covers Y" grep "^- \[ \]" "$gv/gaps.md"
+check "gap: repeat raises a count"   "now asked 2 times"    "$S" --vault "$gv" gap "how does x handle y"
+check "gap: list shows the count"    "×2"                 "$S" --vault "$gv" gap --list
+check "gap: ticked entry leaves list" "0 open gap"          sh -c "sed -i.bak 's/- \[ \]/- [x]/' '$gv/gaps.md' && '$S' --vault '$gv' gap --list"
+rm -rf "$gv"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
