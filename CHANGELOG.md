@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- **/capture-nt argues against a borrow before offering it.** Step 10 now defaults to adding nothing to a project. For each project a capture seems to fit, the skill writes the case for leaving the idea out, from the project's own files: the failure it would fix (none named means the idea is dropped), whether the source's evidence matches the project's conditions, what already does the job, and what it costs in state, options and rules. Only a surviving idea is offered, with its strongest objection, and "none worth adding" is a normal result. The confirm echo's `projects:` line carries the objection or the count considered.
+
 - **`scholia gap` and `gaps.md`.** `/ask-nt` now logs a question the vault could not answer with `scholia gap "<question>" --why "<what was missing>"`, which appends one line to `<vault>/gaps.md`. Asking the same question again raises a `×N` count on the open line instead of adding a second one, and `scholia gap --list` shows what is open. Tick `[x]` by hand when a capture closes a gap. This gives a curator, human or agent, a worklist of what the vault lacks. The `/ask-nt` skill is no longer read-only; its one write is that line. 5 new smoke checks (72 total).
 
 - **`scholia-eval` uses the semantic venv too.** It re-runs under scholia's semantic venv when the running Python lacks fastembed, so the `semantic` and `related+sem` rows are scored (on the demo seed: recall@10 1.000 against 0.833 for `search`). A harness step pins it.

@@ -83,7 +83,15 @@ End every capture by asking where it matters. Two places:
 
 A keyword match is a lead, not a verdict. For each of the top hits, read the matched lines in context. Keep a project only when the source bears on something open there: a Now or Parked item, an open question, a design choice, a stated antenna. Write one line on why. Most captures match no project; say so plainly.
 
-**Report; do not write.** A project's `plan/` changes only when the user said "note for <project>" in the capture request. For a kept project, offer that as the next step. A project that already cites the source needs no offer.
+**Argue against each borrow before you offer it.** A new feature or added complexity needs a reason, and the default is to add nothing: the capture is kept for reference and the project stays as it is. For each project you kept, write the case for leaving the idea out, from the project's own files and not from the source:
+- **The failure it fixes.** Name the failure, open item or stated need in that project. If you can name none, drop the idea.
+- **Whether the evidence transfers.** Compare the source's conditions (model size, task, scale, sample size) with the project's. A result from a different setting is a lead, not a reason.
+- **What already does the job.** Look for an existing command, rule or plain instruction that covers it.
+- **What it costs.** Count the new state, options and rules, and quote any stated principle of the project it works against.
+
+Offer only an idea that survives, with its strongest objection beside it. "None worth adding" is a normal result: say it in one line with the number considered, and do not pad the report with weak fits.
+
+**Report; do not write.** A project's `plan/` changes only when the user said "note for <project>" in the capture request. For a surviving idea, offer that as the next step. A project that already cites the source needs no offer.
 
 If the command prints `no project directories configured` or `not found on this machine` (a cloud session), write `projects: skipped (<that reason>)` and carry on.
 
@@ -111,7 +119,7 @@ Captured → sources/<date>-<slug>.md  (<new|updated>)
   cleaned: <N temp files deleted, MB>  (or "kept — <reason>")
   near:   <closest vault note or two>
   angles:  <models used, N kept | skipped (<reason>)>
-  projects: <project> — <one-line why>  (one line each; or "none relevant" / "skipped (<reason>)")
+  projects: <project> — <one-line why; strongest objection>  (one line each; or "none relevant" / "none worth adding (<N> considered)" / "skipped (<reason>)")
 ```
 Note any gaps honestly (couldn't reach a paywall, no quotes extracted, links not followed, stub only).
 
